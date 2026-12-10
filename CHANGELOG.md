@@ -5,9 +5,21 @@
 All notable changes to OpenAstro Linux (rk-flashtool) will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
-and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+and releases are versioned by date (`vYYYY.MM.DD`). From v2026.12.10 on, every OpenAstro device image
+(Raspberry Pi, ToupTek StellaVita, ZWO ASIAIR Pro, ZWO ASIAIR Plus CM4 and RK3568, Orange Pi 4 Pro,
+Orange Pi 6 Plus) is released together under the same version.
 
 ## [Unreleased]
+
+## [v2026.12.10] - 2026-12-10
+
+First release under the shared OpenAstro device version. It also covers the v1.1 and v1.2 changes below,
+which were released without their own changelog entries.
+
+### Changed
+- **AlpacaBridge 6.0.1** preinstalled (up from 3.5.1). See the AlpacaBridge 6.0.0 notes before upgrading a working rig.
+- **Release versioning** moves from `v1.x` to the shared date version. The installer's offline fallback tag
+  (`RELEASE_FALLBACK_TAG` in `scripts/lib/release.sh`) is now `v2026.12.10`, up from `v1.1`.
 
 ### Added
 - **Standard OpenAstro system layer** (`scripts/build/rootfs-setup.sh`), aligning the ASIAIR image with the other OpenAstro boards:

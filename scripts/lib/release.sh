@@ -2,13 +2,13 @@
 # Sourced by scripts/install, scripts/flash-rootfs, scripts/flash-all.
 #
 # resolve_release [images_dir]
-# Sets: RELEASE_TAG (e.g. "v1.2") and RELEASE_URL (rootfs image download URL).
+# Sets: RELEASE_TAG (e.g. "v2026.12.10") and RELEASE_URL (rootfs image download URL).
 # Fails fast (5s connect / 15s total) when GitHub is unreachable; then falls
 # back to the newest version-stamped image cached in images_dir, and finally
 # to RELEASE_FALLBACK_TAG, so offline runs with a cached image still work.
 
 RELEASE_REPO="open-astro/rk-flashtool"
-RELEASE_FALLBACK_TAG="v1.1"
+RELEASE_FALLBACK_TAG="v2026.12.10"
 
 # A sane tag is v + digit, then digits/dots/hyphens/alphanumerics (covers
 # pre-release tags like v1.3.0-rc1); anything else is rejected — applied to
