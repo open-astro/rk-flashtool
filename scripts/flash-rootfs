@@ -128,8 +128,8 @@ $TOOL ld 2>/dev/null | grep -q "Loader\|Maskrom" || {
 }
 
 SIZE=$(du -h "$ROOTFS_IMG" | cut -f1)
-echo "Flashing rootfs to p7 (sector 0x1BD38000)..."
+echo "Flashing rootfs to p7 (GPT partition \"rootfs\")..."
 echo "  Image: $ROOTFS_IMG ($SIZE)"
 echo "  This may take several minutes over USB..."
-$TOOL wl 0x1BD38000 "$ROOTFS_IMG"
+$TOOL wlx rootfs "$ROOTFS_IMG"
 echo "Done."
