@@ -412,7 +412,7 @@ echo "Flashing OpenAstro Linux rootfs to partition 7 ($SIZE)..."
 echo "This may take several minutes over USB..."
 echo ""
 
-$TOOL wl 0x1BD38000 "$ROOTFS_IMG" || {
+$TOOL wlx rootfs "$ROOTFS_IMG" || {
     echo ""
     echo "ERROR: Rootfs write failed."
     echo "Try power cycling the ASIAIR and running: sudo scripts/flash-rootfs"
