@@ -353,6 +353,66 @@ EOF
     touch "$ROOTFS/usr/lib/clock-epoch"
 fi
 
+# --- Bluetooth ---
+# The AP6256's BT core (BCM4345C5) sits on uart1 (serial@fe650000, uart1m0,
+# RTS/CTS). BlueZ is in the debootstrap --include list; safety-net install
+# like above. Enable bluetoothd explicitly rather than rely on the package's
+# preset. Both flavors give each unit its own address from openastro-bt-addr
+# (the chip may otherwise report Broadcom's default 43:45:C5:00:1F:AC).
+if ! chroot "$ROOTFS" dpkg -s bluez >/dev/null 2>&1; then
+    echo "Installing bluez..."
+    chroot "$ROOTFS" /bin/bash -c "DEBIAN_FRONTEND=noninteractive apt-get install -y bluez" \
+        || echo "WARNING: could not install bluez - Bluetooth will not work."
+fi
+chroot "$ROOTFS" /bin/bash -c "systemctl enable bluetooth" || true
+install -m 755 "$REPODIR/scripts/build/openastro-bt-addr" \
+    "$ROOTFS/usr/local/sbin/openastro-bt-addr"
+
+if [ "$KERNEL_FLAVOR" = stock ]; then
+    # The stock kernel never attaches the chip by itself (no serdev node in
+    # its device tree): power it through the rfkill-bt driver and attach it
+    # with hciattach on /dev/ttyS1. See scripts/build/openastro-bt-attach.
+    install -m 755 "$REPODIR/scripts/build/openastro-bt-attach" \
+        "$ROOTFS/usr/local/sbin/openastro-bt-attach"
+    cat > "$ROOTFS/etc/systemd/system/openastro-bt-attach.service" << 'EOF'
+[Unit]
+Description=OpenAstro: attach the AP6256 Bluetooth UART
+After=dev-ttyS1.device systemd-rfkill.service
+Wants=dev-ttyS1.device
+StartLimitIntervalSec=120
+StartLimitBurst=5
+
+[Service]
+Type=simple
+ExecStart=/usr/local/sbin/openastro-bt-attach
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
+EOF
+    chroot "$ROOTFS" /bin/bash -c "systemctl enable openastro-bt-attach.service" >/dev/null 2>&1
+else
+    # Mainline: hci_bcm attaches the chip from the device tree (bluetooth
+    # child of uart1, brcm,bcm43438-bt) and loads brcm/BCM4345C5.hcd (linked
+    # below). btbcm treats Broadcom's default address as invalid and leaves
+    # hci0 unconfigured until userspace sets one; set the per-unit address
+    # whenever hci0 appears (udev pulls in bluetooth.target).
+    cat > "$ROOTFS/etc/systemd/system/openastro-bt-addr.service" << 'EOF'
+[Unit]
+Description=OpenAstro: set the per-unit Bluetooth address
+After=sys-subsystem-bluetooth-devices-hci0.device
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/openastro-bt-addr apply
+
+[Install]
+WantedBy=bluetooth.target
+EOF
+    chroot "$ROOTFS" /bin/bash -c "systemctl enable openastro-bt-addr.service" >/dev/null 2>&1
+fi
+
 # debootstrap installs no kernel, so /lib/modules may not exist; without it
 # cp -a would create lib/modules AS the version dir (flattened, modprobe
 # then finds nothing and WiFi never comes up).
@@ -621,5 +681,10 @@ echo "  Root: root / astro (SSH root login disabled)"
 echo "  SSH: enabled, unique host keys generated on first boot"
 echo "  Kernel modules: $KMOD_SUMMARY"
 echo "  Firmware: stock (BCM43456 WiFi/BT)"
+if [ "$KERNEL_FLAVOR" = stock ]; then
+    echo "  Bluetooth: bluez + openastro-bt-attach (hciattach on /dev/ttyS1)"
+else
+    echo "  Bluetooth: bluez + openastro-bt-addr (hci_bcm on uart1 via DT)"
+fi
 echo ""
 echo "Next: build rootfs image with asiair-stock-flash.sh or manually"

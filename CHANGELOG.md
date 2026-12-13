@@ -30,6 +30,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Hotspot aligned with the OpenAstro fleet defaults**: 5 GHz channel 36, unit pinned at 172.24.1.1/24, autoconnect-priority -10 with unlimited retries (`autoconnect-retries=0` means "retry forever" in NetworkManager), keeping the AP profile as an always-available fallback. The installer prompt now defaults to SSID `OpenAstro-XXXX` and password `12345678` on empty input instead of requiring custom values. 5 GHz AP mode on the stock bcmdhd driver was validated on hardware 2026-08-09 (AP-ENABLED at 5180 MHz).
 
 ### Fixed
+- **Bluetooth** (`scripts/build/rootfs-setup.sh`): the image shipped without BlueZ, although the BCM4345C5 firmware and the kernel's HCI UART drivers were already in it, so the AP6256's Bluetooth never came up.
+  - `bluez` is in the debootstrap `--include` list (plus a safety-net install), and `bluetooth.service` is enabled explicitly.
+  - Each unit gets its own stable Bluetooth address from `openastro-bt-addr` (derived from the eMMC CID) instead of Broadcom's shared default 43:45:C5:00:1F:AC.
+  - Stock kernel: new `openastro-bt-attach.service`. The 4.19 device tree has no serdev node under the BT UART, so the service powers the chip through Rockchip's `bt_default` rfkill switch and runs `hciattach /dev/ttyS1 bcm43xx 1500000 flow`, which loads `/lib/firmware/BCM4345C5.hcd`. Retries up to 5 times, power-cycling the chip each time.
+  - Mainline kernel: hci_bcm attaches the chip from the device tree, but btbcm leaves a controller with the default address unconfigured. `openastro-bt-addr.service` sets the per-unit address when hci0 appears.
 - **32 GB ASIAIR Plus**: `install`, `flash-all`, `flash-rootfs` and `restore-stock` wrote p7 (rootfs) and p6 (pi) at the 256 GB model's fixed sectors (0x1BD38000, 0x1BC38000), which are past the end of a 32 GB eMMC, so the rootfs write failed with "Write LBA failed!". They now write those partitions by GPT name (`rk-flashtool wlx rootfs` / `wlx pi`), which finds them on either model. Reported and diagnosed by a 32 GB owner.
 - **Installer no longer destroys an existing stock backup** (`scripts/install`)
   - Re-running the installer after flashing would re-run the backup against a
