@@ -76,16 +76,25 @@ ssh astro@openastro.local
 | WiFi AP | `OpenAstro-XXXX` (5 GHz, ch 36), password `12345678` - on by default like the other OpenAstro boards |
 | AP address | `172.24.1.1` (DHCP for clients) |
 | Ethernet | DHCP |
-| AlpacaBridge | Preinstalled ASCOM Alpaca server + web portal at `http://openastro.local:6800` (from the hotspot: `http://172.24.1.1:6800` or `http://openastro.lan:6800`) |
+| AlpacaBridge | Preinstalled ASCOM Alpaca server + web portal at `http://openastro.local:6800` (from the hotspot: `http://172.24.1.1:6800`) |
 
 `XXXX` is the last 4 hex digits of the unit's WiFi MAC address (e.g.
 `OpenAstro-915D`), applied automatically on first boot so multiple units in
 the same place each get a unique hotspot name.
 
-Reach it over ethernet (`ssh astro@<ip>`) or by joining the `OpenAstro-XXXX`
-WiFi and logging in at `172.24.1.1`. The access point starts automatically at
-every boot. Manage WiFi (join your own network, hotspot settings, country)
-from the AlpacaBridge portal's WiFi card.
+**Connecting**
+
+- **On the hotspot** (`OpenAstro-XXXX`): `172.24.1.1`. This always works.
+- **On your network** (Ethernet or WiFi): `openastro.local`, or the IP address
+  your router assigned. `.local` names work on macOS, iOS, Windows 10/11 and
+  most Linux desktops.
+- **`openastro.lan`** works only if your router registers device names
+  (OpenWrt and GL.iNet do; many routers do not).
+- **If you change the hostname**, use `<new-name>.local`.
+
+The access point starts automatically at every boot. Manage WiFi (join your
+own network, hotspot settings, country) from the AlpacaBridge portal's WiFi
+card.
 
 [AlpacaBridge](https://github.com/open-astro/AlpacaBridge) comes preinstalled and updates via `apt` from apt.openastro.net. Its web portal manages devices, WiFi (scan/join networks, hotspot settings, regulatory country), and time sync.
 
@@ -123,7 +132,7 @@ sudo debootstrap --arch=arm64 \
   --include=systemd,systemd-sysv,systemd-timesyncd,openssh-server,network-manager,\
 dnsmasq-base,wpasupplicant,libpam-systemd,polkitd,wireless-regdb,iw,sudo,\
 vim-tiny,less,locales,dbus,iproute2,iputils-ping,wget,curl,\
-ca-certificates,usbutils,pciutils,kmod,bluez \
+ca-certificates,usbutils,pciutils,kmod,bluez,avahi-daemon \
   trixie ../asiair-rootfs http://deb.debian.org/debian
 ```
 

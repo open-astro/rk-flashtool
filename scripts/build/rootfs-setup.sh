@@ -270,6 +270,43 @@ if ! chroot "$ROOTFS" dpkg -s systemd-timesyncd >/dev/null 2>&1; then
 fi
 chroot "$ROOTFS" /bin/bash -c "systemctl enable systemd-timesyncd" || true
 
+# --- mDNS (openastro.local) ---
+# avahi-daemon answers <hostname>.local on every interface, hotspot included,
+# so the unit is reachable by name on any network without router support.
+# In the debootstrap --include list; safety-net install like above.
+if ! chroot "$ROOTFS" dpkg -s avahi-daemon >/dev/null 2>&1; then
+    echo "Installing avahi-daemon..."
+    chroot "$ROOTFS" /bin/bash -c "DEBIAN_FRONTEND=noninteractive apt-get install -y avahi-daemon" \
+        || echo "WARNING: could not install avahi-daemon - openastro.local will not resolve."
+fi
+chroot "$ROOTFS" /bin/bash -c "systemctl enable avahi-daemon" || true
+
+# avahi reads the hostname once, at startup. When the hostname changes
+# (AlpacaBridge app, hostnamectl), update 127.0.1.1 in /etc/hosts and restart
+# avahi so <new-name>.local answers right away. See
+# scripts/build/openastro-hostname-sync.
+install -m 755 "$REPODIR/scripts/build/openastro-hostname-sync" \
+    "$ROOTFS/usr/local/sbin/openastro-hostname-sync"
+cat > "$ROOTFS/etc/systemd/system/openastro-hostname-sync.path" << 'EOF'
+[Unit]
+Description=OpenAstro: watch /etc/hostname for changes
+
+[Path]
+PathChanged=/etc/hostname
+
+[Install]
+WantedBy=multi-user.target
+EOF
+cat > "$ROOTFS/etc/systemd/system/openastro-hostname-sync.service" << 'EOF'
+[Unit]
+Description=OpenAstro: follow a hostname change (/etc/hosts, mDNS)
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/openastro-hostname-sync
+EOF
+chroot "$ROOTFS" /bin/bash -c "systemctl enable openastro-hostname-sync.path" >/dev/null 2>&1
+
 # --- Bluetooth ---
 # The AP6256's BT core (BCM4345C5) sits on uart1 = /dev/ttyS1. BlueZ is in
 # the debootstrap --include list; safety-net install like above. Enable
@@ -424,5 +461,6 @@ echo "  SSH: enabled, unique host keys generated on first boot"
 echo "  Kernel modules: stock 4.19.219"
 echo "  Firmware: stock (BCM43456 WiFi/BT)"
 echo "  Bluetooth: bluez + openastro-bt-attach (hci0 on /dev/ttyS1)"
+echo "  mDNS: avahi-daemon (openastro.local), follows hostname changes"
 echo ""
 echo "Next: build rootfs image with asiair-stock-flash.sh or manually"

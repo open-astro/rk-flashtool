@@ -1,0 +1,24 @@
+#!/bin/sh
+# openastro-hostname-sync: follow a hostname change (hostnamectl, the
+# AlpacaBridge app, or a hand edit of /etc/hostname).
+#
+#   - /etc/hosts: point 127.0.1.1 at the new name. sudo and other tools
+#     resolve the local name through it ("unable to resolve host" otherwise).
+#   - mDNS: restart avahi-daemon so <name>.local answers. avahi reads the
+#     hostname once, at startup; without a restart the unit keeps answering
+#     to the old name until it reboots.
+#
+# Run by openastro-hostname-sync.service, triggered by
+# openastro-hostname-sync.path when /etc/hostname changes.
+
+set -e
+NAME=$(hostname)
+[ -n "$NAME" ] || exit 0
+
+if grep -q '^127\.0\.1\.1[[:space:]]' /etc/hosts; then
+    sed -i "s/^127\.0\.1\.1[[:space:]].*/127.0.1.1\t$NAME/" /etc/hosts
+else
+    printf '127.0.1.1\t%s\n' "$NAME" >> /etc/hosts
+fi
+
+systemctl try-restart avahi-daemon.service
