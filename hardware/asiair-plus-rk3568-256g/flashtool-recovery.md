@@ -257,6 +257,20 @@ If the device does not appear on `lsusb` at all (no Rockchip 2207 device):
 4. Try multiple USB cables (USB-C to C and USB-C to A) and multiple USB ports.
 5. Unplug everything for 5+ minutes to fully drain the MCU before retrying.
 
+### Troubleshooting: read-back shows `0xCC` past 32 MiB
+
+In Loader mode the stock loader serves `rl` reads only below LBA `0x10000`
+(the first 32 MiB of the eMMC). Any read that starts at or crosses that LBA
+completes "successfully" but returns `0xCC` in every byte. Writes (`wl`,
+`wlx`) are not affected.
+
+So `rl` cannot verify p3 past its first 16 MiB, p4, or anything later: a
+mismatch there is the loader, not a bad write. Verify those partitions from
+the booted system instead (`dd if=/dev/mmcblk0pN | sha256sum`). Observed
+2026-12-13 on the bench unit: p3 `0x8000`-`0xFFFF` read back identical to
+the written image, `0x10000` and up (p3 tail, p4 FDT header, p7 ext4
+superblock) read as `0xCC`.
+
 ### Troubleshooting: `db` command fails (PIPE / timeout errors)
 
 The `db` command uploads a loader to RAM via USB vendor requests (0x471/0x472).
