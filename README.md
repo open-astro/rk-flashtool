@@ -70,7 +70,7 @@ ssh astro@openastro.local
 
 | Setting | Value |
 |---------|-------|
-| Hostname | `openastro` |
+| Hostname | `openastro` (`openastro.local` via mDNS) |
 | Login | `astro` / `astro` - **change immediately:** `passwd` |
 | SSH | Enabled (root login disabled; unique host keys are generated on first boot) |
 | WiFi AP | `OpenAstro-XXXX` (5 GHz, ch 36), password `12345678` - on by default like the other OpenAstro boards |
@@ -84,17 +84,17 @@ the same place each get a unique hotspot name.
 
 **Connecting**
 
-- **On the hotspot** (`OpenAstro-XXXX`): `172.24.1.1`. This always works.
-- **On your network** (Ethernet or WiFi): `openastro.local`, or the IP address
-  your router assigned. `.local` names work on macOS, iOS, Windows 10/11 and
-  most Linux desktops.
+- **On the hotspot** (`OpenAstro-XXXX`): `ssh astro@172.24.1.1`. This always
+  works: the access point starts automatically at every boot.
+- **On your network** (Ethernet or WiFi): `ssh astro@openastro.local`, or the
+  IP address your router assigned. `.local` names work on macOS, iOS,
+  Windows 10/11 and most Linux desktops.
 - **`openastro.lan`** works only if your router registers device names
   (OpenWrt and GL.iNet do; many routers do not).
 - **If you change the hostname**, use `<new-name>.local`.
 
-The access point starts automatically at every boot. Manage WiFi (join your
-own network, hotspot settings, country) from the AlpacaBridge portal's WiFi
-card.
+Manage WiFi (join your own network, hotspot settings, country) from the
+AlpacaBridge portal's WiFi card.
 
 [AlpacaBridge](https://github.com/open-astro/AlpacaBridge) comes preinstalled and updates via `apt` from apt.openastro.net. Its web portal manages devices, WiFi (scan/join networks, hotspot settings, regulatory country), and time sync.
 
