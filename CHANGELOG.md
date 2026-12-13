@@ -11,6 +11,11 @@ Orange Pi 6 Plus) is released together under the same version.
 
 ## [Unreleased]
 
+### Fixed
+- **Bluetooth** (`scripts/build/rootfs-setup.sh`): the image shipped without BlueZ, although the BCM4345C5 firmware and the kernel's HCI UART drivers were already in it, so the AP6256's Bluetooth never came up.
+  - `bluez` is in the debootstrap `--include` list (plus a safety-net install), and `bluetooth.service` is enabled explicitly.
+  - New `openastro-bt-attach.service` (`scripts/build/openastro-bt-attach`): the stock 4.19 device tree has no serdev node under the BT UART, so the service powers the chip through Rockchip's `bt_default` rfkill switch and runs `hciattach /dev/ttyS1 bcm43xx 1500000 flow`, which loads `/lib/firmware/BCM4345C5.hcd`. Each unit gets its own stable Bluetooth address from `openastro-bt-addr` (derived from the eMMC CID) instead of Broadcom's shared default. Retries up to 5 times, power-cycling the chip each time.
+
 ## [v2026.12.10] - 2026-12-10
 
 First release under the shared OpenAstro device version. It also covers the v1.1 and v1.2 changes below,

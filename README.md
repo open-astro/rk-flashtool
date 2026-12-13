@@ -123,7 +123,7 @@ sudo debootstrap --arch=arm64 \
   --include=systemd,systemd-sysv,systemd-timesyncd,openssh-server,network-manager,\
 dnsmasq-base,wpasupplicant,libpam-systemd,polkitd,wireless-regdb,iw,sudo,\
 vim-tiny,less,locales,dbus,iproute2,iputils-ping,wget,curl,\
-ca-certificates,usbutils,pciutils,kmod \
+ca-certificates,usbutils,pciutils,kmod,bluez \
   trixie ../asiair-rootfs http://deb.debian.org/debian
 ```
 

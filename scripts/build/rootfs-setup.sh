@@ -270,6 +270,44 @@ if ! chroot "$ROOTFS" dpkg -s systemd-timesyncd >/dev/null 2>&1; then
 fi
 chroot "$ROOTFS" /bin/bash -c "systemctl enable systemd-timesyncd" || true
 
+# --- Bluetooth ---
+# The AP6256's BT core (BCM4345C5) sits on uart1 = /dev/ttyS1. BlueZ is in
+# the debootstrap --include list; safety-net install like above. Enable
+# bluetoothd explicitly rather than rely on the package's preset.
+if ! chroot "$ROOTFS" dpkg -s bluez >/dev/null 2>&1; then
+    echo "Installing bluez..."
+    chroot "$ROOTFS" /bin/bash -c "DEBIAN_FRONTEND=noninteractive apt-get install -y bluez" \
+        || echo "WARNING: could not install bluez - Bluetooth will not work."
+fi
+chroot "$ROOTFS" /bin/bash -c "systemctl enable bluetooth" || true
+
+# The stock kernel never attaches the chip by itself (no serdev node in its
+# device tree): power it through the rfkill-bt driver and attach it with
+# hciattach, with a per-unit address from openastro-bt-addr. See
+# scripts/build/openastro-bt-attach.
+install -m 755 "$REPODIR/scripts/build/openastro-bt-addr" \
+    "$ROOTFS/usr/local/sbin/openastro-bt-addr"
+install -m 755 "$REPODIR/scripts/build/openastro-bt-attach" \
+    "$ROOTFS/usr/local/sbin/openastro-bt-attach"
+cat > "$ROOTFS/etc/systemd/system/openastro-bt-attach.service" << 'EOF'
+[Unit]
+Description=OpenAstro: attach the AP6256 Bluetooth UART
+After=dev-ttyS1.device systemd-rfkill.service
+Wants=dev-ttyS1.device
+StartLimitIntervalSec=120
+StartLimitBurst=5
+
+[Service]
+Type=simple
+ExecStart=/usr/local/sbin/openastro-bt-attach
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
+EOF
+chroot "$ROOTFS" /bin/bash -c "systemctl enable openastro-bt-attach.service" >/dev/null 2>&1
+
 # --- Install stock kernel modules (4.19.219) ---
 echo "Installing stock kernel modules..."
 # debootstrap installs no kernel, so /lib/modules may not exist; without it
@@ -385,5 +423,6 @@ echo "  Root: root / astro (SSH root login disabled)"
 echo "  SSH: enabled, unique host keys generated on first boot"
 echo "  Kernel modules: stock 4.19.219"
 echo "  Firmware: stock (BCM43456 WiFi/BT)"
+echo "  Bluetooth: bluez + openastro-bt-attach (hci0 on /dev/ttyS1)"
 echo ""
 echo "Next: build rootfs image with asiair-stock-flash.sh or manually"

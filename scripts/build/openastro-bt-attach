@@ -1,0 +1,45 @@
+#!/bin/sh
+# openastro-bt-attach: bring up the AP6256 Bluetooth core on the stock
+# Rockchip 4.19 kernel and attach it to the HCI layer as hci0.
+#
+# The stock device tree has no serdev child under the BT UART, only
+# Rockchip's "bluetooth-platdata" node, so the kernel never attaches the
+# chip itself:
+#   - power: the rfkill-bt driver registers rfkill "bt_default" and drives
+#     BT_REG_ON (GPIO2_B7) high when it is unblocked;
+#   - UART:  uart1 (serial@fe650000, uart1m0 pins, RTS/CTS) = /dev/ttyS1;
+#   - patch: hciattach's bcm43xx mode reads the chip name over HCI and
+#     loads <name>.hcd from /lib/firmware (BCM4345C5.hcd, stock blob).
+#   - address: per-unit, from openastro-bt-addr (the chip may otherwise
+#     report Broadcom's default 43:45:C5:00:1F:AC on every unit).
+#
+# Runs in the foreground (hciattach -n): the HCI line discipline lives as
+# long as the process does. Run by openastro-bt-attach.service.
+
+UART=/dev/ttyS1
+SPEED=1500000
+
+bt_rfkill() {
+    for r in /sys/class/rfkill/rfkill*; do
+        [ "$(cat "$r/type" 2>/dev/null)" = bluetooth ] || continue
+        [ "$(cat "$r/name" 2>/dev/null)" = bt_default ] || continue
+        echo "$r"
+        return 0
+    done
+    return 1
+}
+
+RFK=$(bt_rfkill) || { echo "openastro-bt-attach: no bt_default rfkill (not the stock kernel?)"; exit 1; }
+[ -c "$UART" ] || { echo "openastro-bt-attach: $UART missing"; exit 1; }
+
+# Power-cycle the chip so a retry after a failed attach starts from reset.
+echo 1 > "$RFK/soft"
+sleep 0.5
+echo 0 > "$RFK/soft"
+sleep 1
+
+ADDR=$(/usr/local/sbin/openastro-bt-addr 2>/dev/null) || ADDR=""
+
+echo "openastro-bt-attach: $UART at $SPEED baud, address ${ADDR:-chip default}"
+# shellcheck disable=SC2086
+exec /usr/bin/hciattach -n "$UART" bcm43xx "$SPEED" flow nosleep $ADDR
