@@ -1,0 +1,59 @@
+#!/bin/sh
+# openastro-bt-addr: this unit's Bluetooth address.
+#
+#   openastro-bt-addr         print it
+#   openastro-bt-addr apply   if hci0 is an unconfigured controller that is
+#                             missing its public address, set it (mainline)
+#
+# The AP6256 may carry no programmed address, in which case it reports
+# Broadcom's default 43:45:C5:00:1F:AC on every unit. The address printed
+# here is stable per unit: sha256 of the eMMC CID, first byte marked
+# locally administered (0x02) and unicast (0x01 clear).
+#
+# Stock 4.19 kernel: openastro-bt-attach passes it to hciattach.
+# Mainline kernel: hci_bcm attaches the chip from the device tree, and
+# btbcm flags the default address as invalid, so hci0 registers as an
+# unconfigured controller until userspace sets a public address. "apply"
+# does that once hci0 exists; bluetoothd picks the controller up when the
+# kernel then announces it as configured.
+
+set -e
+
+bt_addr() {
+    cid=$(cat /sys/block/mmcblk0/device/cid 2>/dev/null) || return 1
+    [ -n "$cid" ] || return 1
+    h=$(printf 'openastro-bt:%s' "$cid" | sha256sum | cut -c1-12)
+    b0=$(( (0x$(echo "$h" | cut -c1-2) | 0x02) & 0xFE ))
+    printf '%02X%s\n' "$b0" "$(echo "$h" | cut -c3-12 | sed 's/../:&/g' | tr 'a-f' 'A-F')"
+}
+
+# btmgmt falls into its interactive shell on some errors: always bound it.
+btmgmt_q() { timeout 10 /usr/bin/btmgmt "$@" </dev/null 2>&1; }
+
+case "${1:-}" in
+    "")
+        bt_addr
+        ;;
+    apply)
+        ADDR=$(bt_addr) || { echo "openastro-bt-addr: no eMMC CID, leaving hci0 alone"; exit 0; }
+        i=0
+        while [ ! -e /sys/class/bluetooth/hci0 ] && [ "$i" -lt 30 ]; do
+            sleep 1; i=$((i + 1))
+        done
+        [ -e /sys/class/bluetooth/hci0 ] || { echo "openastro-bt-addr: no hci0"; exit 0; }
+        if ! btmgmt_q info | grep -q "missing options:.*public-address"; then
+            echo "openastro-bt-addr: hci0 already configured"
+            exit 0
+        fi
+        echo "openastro-bt-addr: setting hci0 public address $ADDR"
+        btmgmt_q --index 0 public-addr "$ADDR"
+        if btmgmt_q info | grep -q "missing options:.*public-address"; then
+            echo "openastro-bt-addr: hci0 is still unconfigured"
+            exit 1
+        fi
+        ;;
+    *)
+        echo "usage: openastro-bt-addr [apply]" >&2
+        exit 2
+        ;;
+esac

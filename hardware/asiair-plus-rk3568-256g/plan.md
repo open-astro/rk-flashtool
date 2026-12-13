@@ -67,7 +67,7 @@ are preserved unchanged. Mainline kernel migration is a future project.
 - [x] GPIO / DC power ports (pwm_gpio driver)
 - [ ] WiFi (AP mode + station mode via NetworkManager)
 - [ ] Ethernet
-- [ ] Bluetooth
+- [ ] Bluetooth (bluez + openastro-bt-attach in image; needs hardware verification)
 - [ ] LEDs controllable
 - [ ] Button input
 
