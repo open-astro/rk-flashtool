@@ -160,12 +160,12 @@ if $FULL_RESTORE; then
     sleep 3
 
     echo "Restoring rootfs (p7) - this will take several minutes..."
-    $TOOL wl 0x1BD38000 "$ROOTFS"
+    $TOOL wlx rootfs "$ROOTFS"
 
     if [ -n "$PI_PART" ]; then
         sleep 3
         echo "Restoring /home/pi (p6)..."
-        $TOOL wl 0x1BC38000 "$PI_PART"
+        $TOOL wlx pi "$PI_PART"
     fi
 
 else
@@ -206,7 +206,7 @@ else
         sleep 2
     fi
     echo "Restoring stock rootfs (p7) - this will take several minutes..."
-    $TOOL wl 0x1BD38000 "$ROOTFS"
+    $TOOL wlx rootfs "$ROOTFS"
 fi
 
 echo ""

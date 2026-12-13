@@ -416,7 +416,7 @@ echo "Flashing OpenAstro Linux rootfs to partition 7 ($SIZE)..."
 echo "This may take several minutes over USB..."
 echo ""
 
-$TOOL wl 0x1BD38000 "$ROOTFS_IMG" || {
+$TOOL wlx rootfs "$ROOTFS_IMG" || {
     echo ""
     echo "ERROR: Rootfs write failed."
     echo "p3 already has the $RELEASE_FLAVOR kernel; finish with the SAME release:"

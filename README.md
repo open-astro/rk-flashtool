@@ -9,6 +9,7 @@ Replace the stock ZWO firmware on your ASIAIR Plus with **Debian 13 (Trixie)** w
 | Device | SoC | Storage | Status |
 |--------|-----|---------|--------|
 | ASIAIR Plus 256GB | RK3568 | 232 GB eMMC | Fully supported |
+| ASIAIR Plus 32GB | RK3568 | 32 GB eMMC | Supported (user-tested) |
 
 The ASIAIR Mini (RV1126) is documented in [`hardware/asiair-mini-rv1126/`](hardware/asiair-mini-rv1126/) but not yet supported for flashing.
 

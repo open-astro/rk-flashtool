@@ -41,6 +41,8 @@ Maskrom USB transfers are fragile. If `db` times out:
 | 8 | p6 - /home/pi | 465797120 | 0x1BC38000 | 512 MB | `*_p6_pi.bin` |
 | 9 | p7 - rootfs | 466845696 | 0x1BD38000 | 7 GB | `*_p7_rootfs.bin` |
 
+Sectors for p6 and later are from the 256 GB model. They come after p5, whose size depends on the eMMC, so they are different on the 32 GB model (rootfs starts at 0x02938000 there). Write those partitions by GPT name with `wlx`, as below, and the tool finds them on either model.
+
 p5 (222 GB user data) and p8 (3.4 GB) are not restored - too large for USB and the stock firmware recreates them on first boot.
 
 ## Commands
@@ -76,11 +78,11 @@ sudo ./rk-flashtool wl 0x28000 asiair-backup/20260423_p4_recovery.bin
 sleep 3
 
 # 8. /home/pi (p6)
-sudo ./rk-flashtool wl 0x1BC38000 asiair-backup/20260423_p6_pi.bin
+sudo ./rk-flashtool wlx pi asiair-backup/20260423_p6_pi.bin
 sleep 3
 
 # 9. rootfs (p7) - takes several minutes
-sudo ./rk-flashtool wl 0x1BD38000 asiair-backup/20260423_p7_rootfs.bin
+sudo ./rk-flashtool wlx rootfs asiair-backup/20260423_p7_rootfs.bin
 
 # 10. Reboot
 sudo ./rk-flashtool rd

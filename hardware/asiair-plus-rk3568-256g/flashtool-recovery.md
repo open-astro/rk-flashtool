@@ -92,6 +92,8 @@ Full read/write access to all flash regions including the pre-partition bootload
 
 Sectors 0-16383 (8 MB before partition 0) contain GPT + TPL/SPL bootloader.
 
+Partitions 5-7 start after `asiair`, whose size follows the eMMC size, so their LBAs above are for the 256 GB model only (on the 32 GB model rootfs starts at 0x02938000). Write them by name with `wlx <name>`, which reads the start from the device's GPT.
+
 ## Commands Reference
 
 All commands below are run from the repo root with `sudo ./rk-flashtool`.
@@ -157,9 +159,9 @@ sudo ./rk-flashtool wl 0x6000  asiair-backup/20260423_p2_misc.bin
 sudo ./rk-flashtool wl 0x8000  asiair-backup/20260423_p3_boot.bin
 sudo ./rk-flashtool wl 0x28000 asiair-backup/20260423_p4_recovery.bin
 sudo ./rk-flashtool wl 0x38000 asiair-backup/20260423_p5_asiair_header.bin  # first 64 MB only
-sudo ./rk-flashtool wl 0x1BC38000 asiair-backup/20260423_p6_pi.bin
-sudo ./rk-flashtool wl 0x1BD38000 asiair-backup/20260423_p7_rootfs.bin
-sudo ./rk-flashtool wl 0x1CB38000 asiair-backup/20260423_p8_swap.bin        # if backup exists
+sudo ./rk-flashtool wlx pi asiair-backup/20260423_p6_pi.bin
+sudo ./rk-flashtool wlx rootfs asiair-backup/20260423_p7_rootfs.bin
+sudo ./rk-flashtool wlx swap asiair-backup/20260423_p8_swap.bin        # if backup exists
 
 # 4. Reset device
 sudo ./rk-flashtool rd
@@ -228,8 +230,8 @@ sudo ./rk-flashtool wl 0x28000 asiair-backup/20260423_p4_recovery.bin
 sudo ./rk-flashtool wl 0x38000 asiair-backup/20260423_p5_asiair_header.bin  # first 64 MB only
 
 # 7. (Optional) Restore pi, rootfs, swap - only if they were modified
-# sudo ./rk-flashtool wl 0x1BC38000 asiair-backup/20260423_p6_pi.bin
-# sudo ./rk-flashtool wl 0x1BD38000 asiair-backup/20260423_p7_rootfs.bin  # 7 GB - may time out
+# sudo ./rk-flashtool wlx pi asiair-backup/20260423_p6_pi.bin
+# sudo ./rk-flashtool wlx rootfs asiair-backup/20260423_p7_rootfs.bin  # 7 GB - may time out
 # p8 (swap) - no backup, recreate with: mkswap /dev/mmcblk0p8
 
 # 8. Reset device

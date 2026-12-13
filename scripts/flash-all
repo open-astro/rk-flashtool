@@ -166,17 +166,22 @@ reset_usb() {
     sleep 2
 }
 
+# Target is a sector number (wl) or a GPT partition name (wlx). Partitions
+# after p5 (asiair) move with the eMMC size, so they are written by name:
+# rootfs is at 0x1BD38000 on the 256 GB model but 0x02938000 on the 32 GB.
 flash_write() {
     local label="$1"
-    local sector="$2"
+    local target="$2"
     local file="$3"
+    local cmd=wl
     local rc=0
+    case "$target" in [0-9]*) ;; *) cmd=wlx ;; esac
     echo "$label..."
-    $TOOL wl "$sector" "$file" || rc=$?
+    $TOOL $cmd "$target" "$file" || rc=$?
     if [ $rc -ne 0 ]; then
         echo "  Write failed (rc=$rc), resetting USB and retrying..."
         reset_usb
-        $TOOL wl "$sector" "$file" || {
+        $TOOL $cmd "$target" "$file" || {
             echo "  ERROR: $label failed on retry."
             exit 1
         }
@@ -191,7 +196,7 @@ flash_write "Writing $BOOT_LABEL (p3)" 0x8000 "$BOOT"
 SIZE=$(du -h "$ROOTFS_IMG" | cut -f1)
 echo "Flashing OpenAstro Linux rootfs to p7 ($SIZE)..."
 echo "This may take several minutes over USB..."
-flash_write "Writing rootfs" 0x1BD38000 "$ROOTFS_IMG"
+flash_write "Writing rootfs" rootfs "$ROOTFS_IMG"
 
 echo ""
 echo "=== Flash complete. Resetting device... ==="
